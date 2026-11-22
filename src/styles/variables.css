@@ -1,0 +1,67 @@
+:root {
+  /* Color Palette - Exactly from UI Screenshot */
+  --color-bg: #F4F2EE;
+  --color-bg-card: #FFFFFF;
+  --color-bg-card-hover: #FCFBFA;
+  --color-bg-subtle: #ECE9E2;
+  --color-bg-dark: #131211;
+  --color-bg-dark-card: #1C1A18;
+  --color-bg-dark-card-hover: #23211F;
+  --color-bg-dark-subtle: #181716;
+
+  /* Text Colors */
+  --color-text-primary: #121110;
+  --color-text-secondary: #63605A;
+  --color-text-muted: #8E8A81;
+  --color-text-light: #F6F4EF;
+  --color-text-light-secondary: #ABA79E;
+  --color-text-light-muted: #74716A;
+
+  /* Accent Color */
+  --color-accent: #FF4D2E;
+  --color-accent-hover: #E83F20;
+  --color-accent-soft: rgba(255, 77, 46, 0.08);
+  --color-accent-glow: rgba(255, 77, 46, 0.25);
+
+  /* Hairlines & Borders */
+  --border-light: 1px solid #DDD9D0;
+  --border-subtle: 1px solid #EAE7DF;
+  --border-dark: 1px solid #282624;
+  --border-dark-subtle: 1px solid #1E1D1B;
+  --color-border: #DDD9D0;
+  --color-border-dark: #282624;
+
+  /* Typography */
+  --font-display: 'Syne', sans-serif;
+  --font-heading: 'Space Grotesk', sans-serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Spacing Scale */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --space-4xl: 96px;
+  --space-5xl: 128px;
+
+  /* Layout Container */
+  --container-max-width: 1400px;
+  --header-height: 72px;
+  --topbar-height: 38px;
+
+  /* Radii */
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 9999px;
+
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow: 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}

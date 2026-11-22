@@ -1,0 +1,129 @@
+/* Component UI Styles */
+
+/* Buttons */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 28px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-heading);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: all var(--transition-normal);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-pill-dark {
+  background-color: var(--color-bg-dark);
+  color: #FFFFFF;
+  border: 1px solid var(--color-bg-dark);
+}
+
+.btn-pill-dark:hover {
+  background-color: #272523;
+  border-color: #272523;
+  transform: translateY(-1px);
+}
+
+.btn-pill-accent {
+  background-color: var(--color-accent);
+  color: #FFFFFF;
+  border: 1px solid var(--color-accent);
+}
+
+.btn-pill-accent:hover {
+  background-color: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  transform: translateY(-1px);
+}
+
+.btn-pill-outline {
+  background-color: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+}
+
+.btn-pill-outline:hover {
+  border-color: var(--color-text-primary);
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.btn-pill-outline-dark {
+  background-color: transparent;
+  color: var(--color-text-light);
+  border: 1px solid var(--color-border-dark);
+}
+
+.btn-pill-outline-dark:hover {
+  border-color: var(--color-text-light);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Link CTA with Arrow */
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-heading);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-primary);
+  transition: gap var(--transition-fast), color var(--transition-fast);
+}
+
+.link-arrow:hover {
+  gap: 10px;
+  color: var(--color-accent);
+}
+
+.link-arrow.accent {
+  color: var(--color-accent);
+}
+
+.link-arrow.accent:hover {
+  color: var(--color-accent-hover);
+}
+
+.link-arrow.dark {
+  color: var(--color-text-light);
+}
+
+.link-arrow.dark:hover {
+  color: var(--color-accent);
+}
+
+/* Tech Pills & Metadata Badges */
+.tech-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background-color: rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.tag-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.tag-meta.accent {
+  color: var(--color-accent);
+}
