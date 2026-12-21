@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 
 export const HeroSection = () => {
@@ -21,11 +21,12 @@ export const HeroSection = () => {
         <div className="hero-top-grid">
           <div>
             <h1 className="hero-main-title">
-              WE SOLVE<br />
-              PROBLEMS.<br />
-              THEN WE BUILD<br />
-              THE RIGHT<br />
-              THING.
+              {hero.headline.split('\n').map((line, i, arr) => (
+                <React.Fragment key={i}>
+                  {line}
+                  {i < arr.length - 1 && <br />}
+                </React.Fragment>
+              ))}
             </h1>
           </div>
 
