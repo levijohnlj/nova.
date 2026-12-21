@@ -10,7 +10,7 @@ export const TeamSection = () => {
   const specialists = team.filter((m) => !m.featured);
 
   return (
-    <section className="team-section" id="about">
+    <section className="team-section" id="team">
       <div className="site-container">
         <SectionHeader
           title="THE PEOPLE BEHIND NOVA"

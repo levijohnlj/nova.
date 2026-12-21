@@ -37,7 +37,7 @@ export const BeyondSoftware = () => {
               </span>
               <p>{beyondSoftware.callout}</p>
               <div style={{ marginTop: '20px' }}>
-                <Link to="/contact" className="link-arrow">
+                <Link to="/media" className="link-arrow">
                   EXPLORE MEDIA PRODUCTION <ArrowUpRight size={14} />
                 </Link>
               </div>

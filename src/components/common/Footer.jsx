@@ -33,10 +33,11 @@ export const Footer = () => {
           <div>
             <h4 className="footer-col-title">NAVIGATION</h4>
             <ul className="footer-link-list">
-              <li><Link to="/#work" className="footer-link-item">SELECTED WORK</Link></li>
-              <li><Link to="/#services" className="footer-link-item">SERVICES & CAPABILITIES</Link></li>
-              <li><Link to="/#media" className="footer-link-item">MEDIA PRODUCTION</Link></li>
-              <li><Link to="/#about" className="footer-link-item">COLLECTIVE & TEAM</Link></li>
+              <li><Link to="/projects" className="footer-link-item">SELECTED WORK</Link></li>
+              <li><Link to="/services" className="footer-link-item">SERVICES & CAPABILITIES</Link></li>
+              <li><Link to="/media" className="footer-link-item">MEDIA PRODUCTION</Link></li>
+              <li><Link to="/about" className="footer-link-item">ABOUT THE STUDIO</Link></li>
+              <li><Link to="/#team" className="footer-link-item">COLLECTIVE & TEAM</Link></li>
               <li><Link to="/contact" className="footer-link-item">START A PROJECT</Link></li>
               <li><Link to="/admin" className="footer-link-item" style={{ color: 'var(--color-accent)' }}>ADMIN PORTAL</Link></li>
             </ul>
@@ -45,12 +46,12 @@ export const Footer = () => {
           <div>
             <h4 className="footer-col-title">CAPABILITIES</h4>
             <ul className="footer-link-list">
-              <li className="footer-link-item">ENTERPRISE WEB APPS</li>
-              <li className="footer-link-item">UI/UX DESIGN SYSTEMS</li>
-              <li className="footer-link-item">HEADLESS COMMERCE</li>
-              <li className="footer-link-item">CINEMATIC BRAND FILMS</li>
-              <li className="footer-link-item">3D MOTION & ANIMATION</li>
-              <li className="footer-link-item">TECHNICAL ADVISORY</li>
+              <li><Link to="/services" className="footer-link-item">ENTERPRISE WEB APPS</Link></li>
+              <li><Link to="/services" className="footer-link-item">UI/UX DESIGN SYSTEMS</Link></li>
+              <li><Link to="/services" className="footer-link-item">HEADLESS COMMERCE</Link></li>
+              <li><Link to="/media" className="footer-link-item">CINEMATIC BRAND FILMS</Link></li>
+              <li><Link to="/media" className="footer-link-item">3D MOTION & ANIMATION</Link></li>
+              <li><Link to="/services" className="footer-link-item">TECHNICAL ADVISORY</Link></li>
             </ul>
           </div>
 

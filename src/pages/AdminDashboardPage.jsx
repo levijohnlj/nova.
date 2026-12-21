@@ -1,8 +1,20 @@
 import React, { useState } from 'react';
-import { Shield, Key, Database, Plus, Trash2, CheckCircle2, Lock, ArrowUpRight, LogOut } from 'lucide-react';
+import { Shield, Key, Database, Plus, Trash2, Pencil, Check, Lock, ArrowUpRight, LogOut, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { getSupabaseConfig } from '../services/supabaseClient';
-import { SectionHeader } from '../components/common/SectionHeader';
+
+const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
+const CURRENT_YEAR = String(new Date().getFullYear());
+
+const createEmptyProjectForm = () => ({
+  title: '',
+  category: 'FINTECH / SAAS PLATFORM',
+  client: '',
+  year: CURRENT_YEAR,
+  description: '',
+  tags: 'REACT, TYPESCRIPT, SUPABASE',
+  image: '/project-placeholder.svg'
+});
 
 export const AdminDashboardPage = () => {
   const {
@@ -13,27 +25,27 @@ export const AdminDashboardPage = () => {
     loginAdmin,
     logoutAdmin,
     addProject,
-    deleteProject
+    updateProject,
+    deleteProject,
+    updateInquiryStatus,
+    deleteInquiry
   } = usePortfolio();
 
   const [loginForm, setLoginForm] = useState({ username: '', password: '' });
   const [authError, setAuthError] = useState('');
   const [activeTab, setActiveTab] = useState('inquiries');
 
-  // New project state
-  const [newProject, setNewProject] = useState({
-    title: '',
-    category: 'FINTECH / SAAS PLATFORM',
-    description: '',
-    tags: 'REACT, TYPESCRIPT, SUPABASE',
-    image: '/project-placeholder.svg',
-    year: '2024'
-  });
-
+  const [projectForm, setProjectForm] = useState(createEmptyProjectForm);
+  const [editingProjectId, setEditingProjectId] = useState(null);
   const [projectImageName, setProjectImageName] = useState('');
-  const [projectCreatedMsg, setProjectCreatedMsg] = useState('');
+  const [projectFeedback, setProjectFeedback] = useState({ type: '', text: '' });
 
   const supabaseConfig = getSupabaseConfig();
+
+  const showFeedback = (type, text) => {
+    setProjectFeedback({ type, text });
+    setTimeout(() => setProjectFeedback({ type: '', text: '' }), 3500);
+  };
 
   const handleLogin = (e) => {
     e.preventDefault();
@@ -51,14 +63,18 @@ export const AdminDashboardPage = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setProjectCreatedMsg('Please upload a valid image file.');
-      setTimeout(() => setProjectCreatedMsg(''), 3000);
+      showFeedback('error', 'Please upload a valid image file.');
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      showFeedback('error', 'Image must be 2 MB or smaller in local demo mode.');
       return;
     }
 
     const reader = new FileReader();
     reader.onload = () => {
-      setNewProject((prev) => ({
+      setProjectForm((prev) => ({
         ...prev,
         image: reader.result
       }));
@@ -67,33 +83,55 @@ export const AdminDashboardPage = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleCreateProject = (e) => {
-    e.preventDefault();
-    if (!newProject.title || !newProject.description) return;
+  const resetProjectForm = () => {
+    setProjectForm(createEmptyProjectForm());
+    setEditingProjectId(null);
+    setProjectImageName('');
+  };
 
-    const safeProject = {
-      ...newProject,
-      image: newProject.image && newProject.image.trim() ? newProject.image.trim() : '/project-placeholder.svg',
-      tags: newProject.tags.split(',').map((t) => t.trim().toUpperCase())
-    };
-
-    addProject(safeProject);
-
-    setProjectCreatedMsg('Project added to live portfolio successfully.');
-    setTimeout(() => setProjectCreatedMsg(''), 3000);
-
-    setNewProject({
-      title: '',
-      category: 'FINTECH / SAAS PLATFORM',
-      description: '',
-      tags: 'REACT, TYPESCRIPT, SUPABASE',
-      image: '/project-placeholder.svg',
-      year: '2024'
+  const handleStartEdit = (project) => {
+    setEditingProjectId(project.id);
+    setProjectForm({
+      title: project.title || '',
+      category: project.category || '',
+      client: project.client || '',
+      year: project.year || CURRENT_YEAR,
+      description: project.description || '',
+      tags: Array.isArray(project.tags) ? project.tags.join(', ') : '',
+      image: project.image || '/project-placeholder.svg'
     });
     setProjectImageName('');
   };
 
-  // If unauthenticated, show security gateway login
+  const handleSubmitProject = (e) => {
+    e.preventDefault();
+    if (!projectForm.title.trim() || !projectForm.description.trim()) return;
+
+    const safeProject = {
+      ...projectForm,
+      title: projectForm.title.trim(),
+      category: projectForm.category.trim() || 'GENERAL',
+      client: projectForm.client.trim(),
+      year: projectForm.year.trim() || CURRENT_YEAR,
+      description: projectForm.description.trim(),
+      image: projectForm.image && projectForm.image.trim() ? projectForm.image.trim() : '/project-placeholder.svg',
+      tags: projectForm.tags
+        .split(',')
+        .map((t) => t.trim().toUpperCase())
+        .filter(Boolean)
+    };
+
+    if (editingProjectId) {
+      updateProject(editingProjectId, safeProject);
+      showFeedback('success', 'Project updated successfully.');
+    } else {
+      addProject(safeProject);
+      showFeedback('success', 'Project added to portfolio successfully.');
+    }
+
+    resetProjectForm();
+  };
+
   if (!isAdminAuthenticated) {
     return (
       <main style={{ padding: 'var(--space-5xl) 0' }}>
@@ -101,7 +139,7 @@ export const AdminDashboardPage = () => {
           <div style={{ background: 'var(--color-bg-card)', border: 'var(--border-light)', borderRadius: 'var(--radius-sm)', padding: 'var(--space-3xl)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--color-accent)', marginBottom: '16px' }}>
               <Lock size={20} />
-              <span className="tag-meta accent">SECURED ADMIN GATEWAY</span>
+              <span className="tag-meta accent">DEMO ADMIN GATEWAY</span>
             </div>
 
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', textTransform: 'uppercase', marginBottom: '8px' }}>
@@ -109,7 +147,7 @@ export const AdminDashboardPage = () => {
             </h2>
 
             <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginBottom: '24px', lineHeight: 1.5 }}>
-              This dedicated portal is separate from the public site and uses a distinct admin identity for portfolio management and inquiry review.
+              Manage portfolio case studies and review inquiries. Connect Supabase Auth before deploying this portal for production use.
             </p>
 
             <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -151,7 +189,7 @@ export const AdminDashboardPage = () => {
             </form>
 
             <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: 'var(--border-light)', fontSize: '0.75rem', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
-              <strong>Demo Access:</strong> admin@novastudio.agency / nova2024
+              <strong>Demo Access (localStorage mode):</strong> admin@novastudio.agency / nova2024
             </div>
           </div>
         </div>
@@ -163,7 +201,7 @@ export const AdminDashboardPage = () => {
     <main style={{ padding: 'var(--space-4xl) 0' }}>
       <div className="site-container">
         {/* Header with Logout */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2xl)', paddingBottom: 'var(--space-lg)', borderBottom: 'var(--border-light)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: 'var(--space-2xl)', paddingBottom: 'var(--space-lg)', borderBottom: 'var(--border-light)' }}>
           <div>
             <span className="tag-meta accent">INTERNAL MANAGEMENT</span>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2.25rem', textTransform: 'uppercase' }}>
@@ -177,6 +215,7 @@ export const AdminDashboardPage = () => {
           </div>
 
           <button
+            type="button"
             onClick={logoutAdmin}
             className="btn-pill btn-pill-outline"
             style={{ padding: '8px 18px', fontSize: '0.75rem' }}
@@ -185,15 +224,17 @@ export const AdminDashboardPage = () => {
           </button>
         </div>
 
-        {/* Supabase Security Status Card */}
-        <div style={{ background: 'var(--color-bg-card)', border: 'var(--border-light)', borderRadius: 'var(--radius-sm)', padding: 'var(--space-xl)', marginBottom: 'var(--space-3xl)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-lg)' }}>
+        {/* Backend Status Card */}
+        <div style={{ background: 'var(--color-bg-card)', border: 'var(--border-light)', borderRadius: 'var(--radius-sm)', padding: 'var(--space-xl)', marginBottom: 'var(--space-3xl)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-lg)' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <Shield size={16} color="var(--color-accent)" />
-              <strong style={{ fontFamily: 'var(--font-heading)', fontSize: '0.8125rem', textTransform: 'uppercase' }}>ROW-LEVEL SECURITY (RLS)</strong>
+              <strong style={{ fontFamily: 'var(--font-heading)', fontSize: '0.8125rem', textTransform: 'uppercase' }}>DATA PERSISTENCE</strong>
             </div>
             <p style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-              Strict RLS policy enabled: Anonymous public users possess SELECT-only permissions on public collections and INSERT on inquiries.
+              {supabaseConfig.configured
+                ? 'Supabase environment variables are set, but client queries and RLS policies are not wired into this build yet. Changes persist in browser localStorage.'
+                : 'Demo mode active: projects and inquiries are stored locally in this browser (localStorage).'}
             </p>
           </div>
 
@@ -210,17 +251,18 @@ export const AdminDashboardPage = () => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <Key size={16} color="var(--color-accent)" />
-              <strong style={{ fontFamily: 'var(--font-heading)', fontSize: '0.8125rem', textTransform: 'uppercase' }}>CREDENTIAL HYGIENE</strong>
+              <strong style={{ fontFamily: 'var(--font-heading)', fontSize: '0.8125rem', textTransform: 'uppercase' }}>AUTH & STORAGE</strong>
             </div>
             <p style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-              Zero service-role keys exposed. Media bucket write access secured via authenticated JWT.
+              Client-side demo login is active. Replace with Supabase Auth and Storage bucket policies before production use.
             </p>
           </div>
         </div>
 
         {/* Tabs Bar */}
-        <div style={{ display: 'flex', gap: '12px', marginBottom: 'var(--space-2xl)' }}>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: 'var(--space-2xl)' }}>
           <button
+            type="button"
             onClick={() => setActiveTab('inquiries')}
             className={`tech-pill ${activeTab === 'inquiries' ? 'active' : ''}`}
             style={{
@@ -236,6 +278,7 @@ export const AdminDashboardPage = () => {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('projects')}
             className={`tech-pill ${activeTab === 'projects' ? 'active' : ''}`}
             style={{
@@ -262,23 +305,51 @@ export const AdminDashboardPage = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
                 {inquiries.map((inq) => (
                   <div key={inq.id} style={{ background: 'var(--color-bg-card)', border: 'var(--border-light)', borderRadius: 'var(--radius-sm)', padding: 'var(--space-xl)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
                       <div>
                         <strong style={{ fontFamily: 'var(--font-heading)', fontSize: '1.125rem' }}>{inq.name}</strong>
                         <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem', marginLeft: '12px' }}>{inq.email}</span>
                         {inq.company && <span style={{ color: 'var(--color-accent)', fontSize: '0.875rem', marginLeft: '8px' }}>({inq.company})</span>}
                       </div>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.6875rem', color: 'var(--color-text-muted)' }}>
-                        {new Date(inq.createdAt).toLocaleDateString()}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span
+                          className="tech-pill"
+                          style={{
+                            color: inq.status === 'reviewed' ? '#059669' : 'var(--color-accent)',
+                            borderColor: inq.status === 'reviewed' ? '#059669' : 'var(--color-accent)'
+                          }}
+                        >
+                          {(inq.status || 'new').toUpperCase()}
+                        </span>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.6875rem', color: 'var(--color-text-muted)' }}>
+                          {new Date(inq.createdAt).toLocaleDateString()}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateInquiryStatus(inq.id, inq.status === 'reviewed' ? 'new' : 'reviewed')}
+                          title={inq.status === 'reviewed' ? 'Mark as new' : 'Mark as reviewed'}
+                          style={{ color: '#059669', padding: '6px', cursor: 'pointer', background: 'none', border: 'none' }}
+                        >
+                          <Check size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteInquiry(inq.id)}
+                          title="Delete inquiry"
+                          style={{ color: '#E63E20', padding: '6px', cursor: 'pointer', background: 'none', border: 'none' }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </div>
 
                     <p style={{ fontSize: '0.9375rem', color: 'var(--color-text-primary)', lineHeight: 1.6, marginBottom: '16px' }}>
-                      "{inq.message}"
+                      &ldquo;{inq.message}&rdquo;
                     </p>
 
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                       <span className="tech-pill" style={{ color: 'var(--color-accent)' }}>BUDGET: {inq.budget}</span>
+                      {inq.timeline && <span className="tech-pill">TIMELINE: {inq.timeline}</span>}
                       {inq.services && inq.services.map((s) => (
                         <span key={s} className="tech-pill">{s}</span>
                       ))}
@@ -292,7 +363,7 @@ export const AdminDashboardPage = () => {
 
         {/* Tab 2: Projects */}
         {activeTab === 'projects' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 'var(--space-3xl)', alignItems: 'flex-start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'var(--space-3xl)', alignItems: 'flex-start' }}>
             {/* Existing Projects List */}
             <div>
               <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.125rem', textTransform: 'uppercase', marginBottom: '16px' }}>
@@ -300,38 +371,85 @@ export const AdminDashboardPage = () => {
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
                 {data.projects.map((p) => (
-                  <div key={p.id} style={{ background: 'var(--color-bg-card)', border: 'var(--border-light)', borderRadius: 'var(--radius-sm)', padding: 'var(--space-lg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    key={p.id}
+                    style={{
+                      background: 'var(--color-bg-card)',
+                      border: editingProjectId === p.id ? '1px solid var(--color-accent)' : 'var(--border-light)',
+                      borderRadius: 'var(--radius-sm)',
+                      padding: 'var(--space-lg)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '12px'
+                    }}
+                  >
                     <div>
                       <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.6875rem', color: 'var(--color-accent)' }}>{p.category}</span>
                       <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '1rem', textTransform: 'uppercase' }}>{p.title}</h4>
                       <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>{p.client || 'Nova Client'} • {p.year}</div>
                     </div>
 
-                    <button
-                      onClick={() => deleteProject(p.id)}
-                      style={{ color: '#E63E20', padding: '8px', cursor: 'pointer' }}
-                      title="Delete Project"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleStartEdit(p)}
+                        style={{ color: 'var(--color-text-primary)', padding: '8px', cursor: 'pointer', background: 'none', border: 'none' }}
+                        title="Edit Project"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editingProjectId === p.id) resetProjectForm();
+                          deleteProject(p.id);
+                        }}
+                        style={{ color: '#E63E20', padding: '8px', cursor: 'pointer', background: 'none', border: 'none' }}
+                        title="Delete Project"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Create Project Form */}
+            {/* Create / Edit Project Form */}
             <div style={{ background: 'var(--color-bg-card)', border: 'var(--border-light)', borderRadius: 'var(--radius-sm)', padding: 'var(--space-2xl)' }}>
-              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.125rem', textTransform: 'uppercase', marginBottom: '16px' }}>
-                ADD NEW CASE STUDY
-              </h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.125rem', textTransform: 'uppercase' }}>
+                  {editingProjectId ? 'EDIT CASE STUDY' : 'ADD NEW CASE STUDY'}
+                </h3>
+                {editingProjectId && (
+                  <button
+                    type="button"
+                    onClick={resetProjectForm}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--color-text-secondary)', cursor: 'pointer', background: 'none', border: 'none' }}
+                  >
+                    <X size={14} /> Cancel
+                  </button>
+                )}
+              </div>
 
-              {projectCreatedMsg && (
-                <div style={{ padding: '10px 14px', background: 'rgba(16, 185, 129, 0.1)', color: '#059669', border: '1px solid #059669', borderRadius: '4px', fontSize: '0.8125rem', marginBottom: '16px' }}>
-                  {projectCreatedMsg}
+              {projectFeedback.text && (
+                <div
+                  style={{
+                    padding: '10px 14px',
+                    background: projectFeedback.type === 'error' ? 'rgba(255, 77, 46, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                    color: projectFeedback.type === 'error' ? 'var(--color-accent)' : '#059669',
+                    border: `1px solid ${projectFeedback.type === 'error' ? 'var(--color-accent)' : '#059669'}`,
+                    borderRadius: '4px',
+                    fontSize: '0.8125rem',
+                    marginBottom: '16px'
+                  }}
+                >
+                  {projectFeedback.text}
                 </div>
               )}
 
-              <form onSubmit={handleCreateProject} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <form onSubmit={handleSubmitProject} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-heading)', textTransform: 'uppercase', marginBottom: '4px' }}>
                     PROJECT TITLE *
@@ -340,8 +458,8 @@ export const AdminDashboardPage = () => {
                     type="text"
                     required
                     placeholder="e.g. QUANTUM LEDGER"
-                    value={newProject.title}
-                    onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
+                    value={projectForm.title}
+                    onChange={(e) => setProjectForm({ ...projectForm, title: e.target.value })}
                     style={{ width: '100%', padding: '10px 14px', border: 'var(--border-light)', borderRadius: '4px', background: 'var(--color-bg)', fontSize: '0.875rem' }}
                   />
                 </div>
@@ -354,10 +472,37 @@ export const AdminDashboardPage = () => {
                     type="text"
                     required
                     placeholder="e.g. FINTECH / SAAS PLATFORM"
-                    value={newProject.category}
-                    onChange={(e) => setNewProject({ ...newProject, category: e.target.value })}
+                    value={projectForm.category}
+                    onChange={(e) => setProjectForm({ ...projectForm, category: e.target.value })}
                     style={{ width: '100%', padding: '10px 14px', border: 'var(--border-light)', borderRadius: '4px', background: 'var(--color-bg)', fontSize: '0.875rem' }}
                   />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-heading)', textTransform: 'uppercase', marginBottom: '4px' }}>
+                      CLIENT
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Aethel Capital"
+                      value={projectForm.client}
+                      onChange={(e) => setProjectForm({ ...projectForm, client: e.target.value })}
+                      style={{ width: '100%', padding: '10px 14px', border: 'var(--border-light)', borderRadius: '4px', background: 'var(--color-bg)', fontSize: '0.875rem' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-heading)', textTransform: 'uppercase', marginBottom: '4px' }}>
+                      YEAR
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="2026"
+                      value={projectForm.year}
+                      onChange={(e) => setProjectForm({ ...projectForm, year: e.target.value })}
+                      style={{ width: '100%', padding: '10px 14px', border: 'var(--border-light)', borderRadius: '4px', background: 'var(--color-bg)', fontSize: '0.875rem' }}
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -368,8 +513,8 @@ export const AdminDashboardPage = () => {
                     rows={3}
                     required
                     placeholder="Summary of engineering and design scope..."
-                    value={newProject.description}
-                    onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
+                    value={projectForm.description}
+                    onChange={(e) => setProjectForm({ ...projectForm, description: e.target.value })}
                     style={{ width: '100%', padding: '10px 14px', border: 'var(--border-light)', borderRadius: '4px', background: 'var(--color-bg)', fontSize: '0.875rem' }}
                   />
                 </div>
@@ -381,20 +526,20 @@ export const AdminDashboardPage = () => {
                   <input
                     type="text"
                     placeholder="REACT, TYPESCRIPT, SUPABASE"
-                    value={newProject.tags}
-                    onChange={(e) => setNewProject({ ...newProject, tags: e.target.value })}
+                    value={projectForm.tags}
+                    onChange={(e) => setProjectForm({ ...projectForm, tags: e.target.value })}
                     style={{ width: '100%', padding: '10px 14px', border: 'var(--border-light)', borderRadius: '4px', background: 'var(--color-bg)', fontSize: '0.875rem' }}
                   />
                 </div>
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-heading)', textTransform: 'uppercase', marginBottom: '4px' }}>
-                    IMAGE URL OR UPLOAD
+                    IMAGE URL OR UPLOAD (MAX 2 MB)
                   </label>
                   <input
                     type="url"
-                    value={newProject.image.startsWith('data:') ? '' : newProject.image}
-                    onChange={(e) => setNewProject({ ...newProject, image: e.target.value })}
+                    value={projectForm.image.startsWith('data:') ? '' : projectForm.image}
+                    onChange={(e) => setProjectForm({ ...projectForm, image: e.target.value })}
                     placeholder="https://example.com/project-image.jpg"
                     style={{ width: '100%', padding: '10px 14px', border: 'var(--border-light)', borderRadius: '4px', background: 'var(--color-bg)', fontSize: '0.875rem', marginBottom: '8px' }}
                   />
@@ -419,7 +564,11 @@ export const AdminDashboardPage = () => {
                 </div>
 
                 <button type="submit" className="btn-pill btn-pill-accent" style={{ marginTop: '8px' }}>
-                  PUBLISH TO PORTFOLIO <Plus size={14} />
+                  {editingProjectId ? (
+                    <>SAVE CHANGES <Check size={14} /></>
+                  ) : (
+                    <>PUBLISH TO PORTFOLIO <Plus size={14} /></>
+                  )}
                 </button>
               </form>
             </div>

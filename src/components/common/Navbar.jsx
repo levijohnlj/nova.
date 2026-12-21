@@ -11,11 +11,18 @@ export const Navbar = () => {
   const navLinks = [
     { label: 'WORK', path: '/#work', isHash: true },
     { label: 'SERVICES', path: '/#services', isHash: true },
-    { label: 'ABOUT', path: '/#about', isHash: true },
+    { label: 'ABOUT', path: '/about', isHash: false },
     { label: 'MEDIA', path: '/#media', isHash: true },
     { label: 'TEAM', path: '/#team', isHash: true },
     { label: 'CONTACT', path: '/contact', isHash: false }
   ];
+
+  const isLinkActive = (link) => {
+    if (link.isHash) {
+      return location.pathname === '/' && location.hash === link.path.slice(1);
+    }
+    return location.pathname === link.path;
+  };
 
   const handleNavClick = (link) => {
     setMobileMenuOpen(false);
@@ -43,7 +50,7 @@ export const Navbar = () => {
                 <li key={link.label}>
                   <Link
                     to={link.path}
-                    className={`nav-link ${location.pathname === link.path ? 'active' : ''}`}
+                    className={`nav-link ${isLinkActive(link) ? 'active' : ''}`}
                     onClick={() => handleNavClick(link)}
                   >
                     {link.label}

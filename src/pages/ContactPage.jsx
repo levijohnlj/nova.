@@ -12,7 +12,7 @@ export const ContactPage = () => {
     company: '',
     phone: '',
     services: [],
-    budget: '$30k - $60k',
+    budget: '$30,000 - $60,000',
     timeline: '1-2 Months',
     message: ''
   });
@@ -35,6 +35,13 @@ export const ContactPage = () => {
     '$30,000 - $60,000',
     '$60,000 - $120,000',
     '$120,000+'
+  ];
+
+  const timelineOptions = [
+    'ASAP (< 1 Month)',
+    '1-2 Months',
+    '3-6 Months',
+    '6+ Months'
   ];
 
   const toggleService = (srv) => {
@@ -89,7 +96,7 @@ export const ContactPage = () => {
                       company: '',
                       phone: '',
                       services: [],
-                      budget: '$30k - $60k',
+                      budget: '$30,000 - $60,000',
                       timeline: '1-2 Months',
                       message: ''
                     });
@@ -222,6 +229,34 @@ export const ContactPage = () => {
                         }}
                       >
                         {b}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Estimated Timeline */}
+                <div>
+                  <label style={{ display: 'block', fontFamily: 'var(--font-heading)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '8px' }}>
+                    TARGET TIMELINE
+                  </label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {timelineOptions.map((t) => (
+                      <button
+                        type="button"
+                        key={t}
+                        onClick={() => setFormData({ ...formData, timeline: t })}
+                        style={{
+                          padding: '8px 14px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: formData.timeline === t ? '1px solid var(--color-text-primary)' : '1px solid var(--color-border)',
+                          background: formData.timeline === t ? 'var(--color-bg-dark)' : 'transparent',
+                          color: formData.timeline === t ? '#FFFFFF' : 'var(--color-text-secondary)',
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '0.75rem',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {t}
                       </button>
                     ))}
                   </div>

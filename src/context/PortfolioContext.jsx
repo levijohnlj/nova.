@@ -65,19 +65,35 @@ export const PortfolioProvider = ({ children }) => {
     return { success: true };
   };
 
+  const updateInquiryStatus = (id, status) => {
+    setInquiries((prev) =>
+      prev.map((inq) => (inq.id === id ? { ...inq, status } : inq))
+    );
+  };
+
+  const deleteInquiry = (id) => {
+    setInquiries((prev) => prev.filter((inq) => inq.id !== id));
+  };
+
   const addProject = (project) => {
     const normalizedImage = project.image && project.image.trim() ? project.image.trim() : '/project-placeholder.svg';
+    const year = project.year && String(project.year).trim() ? String(project.year).trim() : String(new Date().getFullYear());
 
-    const newProject = {
-      ...project,
-      image: normalizedImage,
-      id: 'proj-' + Date.now(),
-      index: `2024 / 0${data.projects.length + 1}`
-    };
-    setData((prev) => ({
-      ...prev,
-      projects: [newProject, ...prev.projects]
-    }));
+    setData((prev) => {
+      const nextNum = String(prev.projects.length + 1).padStart(2, '0');
+      const newProject = {
+        ...project,
+        year,
+        image: normalizedImage,
+        id: 'proj-' + Date.now(),
+        index: `${year} / ${nextNum}`
+      };
+
+      return {
+        ...prev,
+        projects: [newProject, ...prev.projects]
+      };
+    });
   };
 
   const updateProject = (id, updatedFields) => {
@@ -137,6 +153,8 @@ export const PortfolioProvider = ({ children }) => {
         isAdminAuthenticated,
         adminUser,
         addInquiry,
+        updateInquiryStatus,
+        deleteInquiry,
         addProject,
         updateProject,
         deleteProject,

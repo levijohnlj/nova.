@@ -1,9 +1,19 @@
-import React, { useState } from 'react';
-import { Play, ArrowUpRight, Film, Camera, Box } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Play, Film, Camera, Box, X } from 'lucide-react';
 import { SectionHeader } from '../components/common/SectionHeader';
 
 export const MediaPage = () => {
   const [selectedMedia, setSelectedMedia] = useState(null);
+
+  useEffect(() => {
+    if (!selectedMedia) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedMedia(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedMedia]);
 
   const mediaItems = [
     {
@@ -54,7 +64,7 @@ export const MediaPage = () => {
         />
 
         {/* Media Pillars */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-lg)', marginBottom: 'var(--space-3xl)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-lg)', marginBottom: 'var(--space-3xl)' }}>
           <div style={{ padding: 'var(--space-xl)', background: 'var(--color-bg-card)', border: 'var(--border-light)', borderRadius: 'var(--radius-sm)' }}>
             <Film size={24} color="var(--color-accent)" style={{ marginBottom: '12px' }} />
             <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '0.9375rem', textTransform: 'uppercase', marginBottom: '8px' }}>
@@ -87,11 +97,19 @@ export const MediaPage = () => {
         </div>
 
         {/* Media Showcase Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))', gap: 'var(--space-2xl)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 360px), 1fr))', gap: 'var(--space-2xl)' }}>
           {mediaItems.map((item) => (
             <div
               key={item.id}
               onClick={() => setSelectedMedia(item)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedMedia(item);
+                }
+              }}
               style={{
                 cursor: 'pointer',
                 backgroundColor: 'var(--color-bg-card)',
@@ -105,25 +123,28 @@ export const MediaPage = () => {
                 <img
                   src={item.image}
                   alt={item.title}
+                  loading="lazy"
                   style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.9 }}
                 />
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div
-                    style={{
-                      width: '54px',
-                      height: '54px',
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(255, 77, 46, 0.9)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#FFFFFF',
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.3)'
-                    }}
-                  >
-                    <Play size={22} style={{ marginLeft: '3px' }} />
+                {item.duration !== 'PHOTO SET' && (
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div
+                      style={{
+                        width: '54px',
+                        height: '54px',
+                        borderRadius: '50%',
+                        backgroundColor: 'rgba(255, 77, 46, 0.9)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#FFFFFF',
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.3)'
+                      }}
+                    >
+                      <Play size={22} style={{ marginLeft: '3px' }} />
+                    </div>
                   </div>
-                </div>
+                )}
                 <div style={{ position: 'absolute', bottom: '12px', right: '12px', background: 'rgba(0,0,0,0.7)', color: '#fff', padding: '4px 8px', borderRadius: '4px', fontFamily: 'var(--font-mono)', fontSize: '0.6875rem' }}>
                   {item.duration}
                 </div>
@@ -141,9 +162,11 @@ export const MediaPage = () => {
           ))}
         </div>
 
-        {/* Video Lightbox Modal */}
+        {/* Media Lightbox Modal */}
         {selectedMedia && (
           <div
+            role="dialog"
+            aria-modal="true"
             style={{
               position: 'fixed',
               inset: 0,
@@ -169,24 +192,66 @@ export const MediaPage = () => {
               onClick={(e) => e.stopPropagation()}
             >
               <div style={{ position: 'relative', aspectRatio: '16/9', background: '#000' }}>
-                <img
-                  src={selectedMedia.image}
-                  alt={selectedMedia.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', background: 'rgba(0,0,0,0.4)' }}>
-                  <Play size={48} color="var(--color-accent)" style={{ marginBottom: '12px' }} />
-                  <p style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', textTransform: 'uppercase' }}>{selectedMedia.title}</p>
-                  <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--color-text-light-secondary)' }}>PREVIEW STREAM READY</p>
-                </div>
+                {selectedMedia.videoUrl ? (
+                  <video
+                    src={selectedMedia.videoUrl}
+                    poster={selectedMedia.image}
+                    controls
+                    autoPlay
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  />
+                ) : (
+                  <>
+                    <img
+                      src={selectedMedia.image}
+                      alt={selectedMedia.title}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', background: 'rgba(0,0,0,0.45)', padding: '24px', textAlign: 'center' }}>
+                      <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', letterSpacing: '0.08em', color: 'var(--color-accent)', marginBottom: '8px' }}>
+                        {selectedMedia.duration === 'PHOTO SET' ? 'STILL PREVIEW' : 'VIDEO REEL NOT YET ATTACHED'}
+                      </p>
+                      <p style={{ fontFamily: 'var(--font-heading)', fontSize: '1.25rem', textTransform: 'uppercase', marginBottom: '12px' }}>{selectedMedia.title}</p>
+                      {selectedMedia.duration !== 'PHOTO SET' && (
+                        <Link to="/contact" className="btn-pill btn-pill-accent" onClick={() => setSelectedMedia(null)}>
+                          REQUEST FULL REEL
+                        </Link>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedMedia(null)}
+                  aria-label="Close preview"
+                  style={{
+                    position: 'absolute',
+                    top: '14px',
+                    right: '14px',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    border: 'none',
+                    backgroundColor: 'rgba(0,0,0,0.75)',
+                    color: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <X size={18} />
+                </button>
               </div>
 
-              <div style={{ padding: 'var(--space-xl)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ padding: 'var(--space-xl)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
                   <h3 style={{ color: '#fff', fontFamily: 'var(--font-display)', fontSize: '1.125rem', textTransform: 'uppercase' }}>{selectedMedia.title}</h3>
                   <p style={{ color: 'var(--color-text-light-secondary)', fontSize: '0.8125rem' }}>Client: {selectedMedia.client}</p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setSelectedMedia(null)}
                   className="btn-pill btn-pill-outline-dark"
                 >
